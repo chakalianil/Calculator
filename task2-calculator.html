@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#f5f0e8;
+    font-family:'Syne',sans-serif;
+    background-image: radial-gradient(circle at 20% 50%, #ede8dc 0%, #f5f0e8 60%);
+  }
+  .label{
+    position:fixed;top:1.5rem;left:50%;transform:translateX(-50%);
+    font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;color:#aaa;
+  }
+  .calc{
+    width:340px;
+    background:#1a1a1a;
+    border-radius:24px;
+    overflow:hidden;
+    box-shadow:0 40px 80px rgba(0,0,0,0.25), 0 0 0 1px rgba(255,255,255,0.06);
+  }
+  .display{
+    padding:2rem 1.8rem 1.2rem;
+    background:#111;
+    min-height:130px;
+    display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;
+    gap:0.4rem;
+  }
+  .expr{
+    font-family:'Space Mono',monospace;
+    font-size:0.85rem;color:#666;
+    min-height:1.2em;word-break:break-all;text-align:right;
+  }
+  .result{
+    font-family:'Space Mono',monospace;
+    font-size:2.6rem;color:#f5f0e8;
+    word-break:break-all;text-align:right;
+    transition:color 0.2s;
+    line-height:1.1;
+  }
+  .result.error{color:#ef4444;font-size:1.4rem;}
+  .keypad{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    gap:1px;background:#111;
+  }
+  .btn{
+    padding:0;height:74px;
+    background:#1e1e1e;
+    border:none;cursor:pointer;
+    font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:600;
+    color:#e5e0d4;
+    transition:background 0.12s,transform 0.08s,color 0.12s;
+    display:flex;align-items:center;justify-content:center;
+    user-select:none;
+  }
+  .btn:hover{background:#2a2a2a;}
+  .btn:active{background:#333;transform:scale(0.95);}
+  .btn.op{color:#f5a623;}
+  .btn.op:hover{background:#2a2010;}
+  .btn.clear{color:#ef4444;}
+  .btn.clear:hover{background:#2a1010;}
+  .btn.eq{
+    background:#f5a623;color:#000;font-size:1.4rem;
+    grid-column:span 1;
+  }
+  .btn.eq:hover{background:#e09618;}
+  .btn.zero{grid-column:span 1;}
+  .btn.special{color:#aaa;font-size:0.95rem;}
+  .hint{text-align:center;padding:0.8rem;font-size:0.7rem;color:#444;letter-spacing:0.05em;}
+</style>
+</head>
+<body>
+<div class="label">Task 2</div>
+<div class="calc">
+  <div class="display">
+    <div class="expr" id="expr"></div>
+    <div class="result" id="result">0</div>
+  </div>
+  <div class="keypad">
+    <button class="btn clear" data-val="AC">AC</button>
+    <button class="btn special" data-val="%">%</button>
+    <button class="btn special" data-val="x">x</button>
+    <button class="btn op" data-val="÷">÷</button>
+
+    
+    <button class="btn" data-val="7">7</button>
+    <button class="btn" data-val="8">8</button>
+    <button class="btn" data-val="9">9</button>
+    <button class="btn op" data-val="×">×</button>
+
+    <button class="btn" data-val="4">4</button>
+    <button class="btn" data-val="5">5</button>
+    <button class="btn" data-val="6">6</button>
+    <button class="btn op" data-val="−">−</button>
+
+    <button class="btn" data-val="1">1</button>
+    <button class="btn" data-val="2">2</button>
+    <button class="btn" data-val="3">3</button>
+    <button class="btn op" data-val="+">+</button>
+
+    <button class="btn zero" data-val="00">00</button>
+    <button class="btn zero" data-val="0">0</button>
+    <button class="btn" data-val=".">.</button>
+    <button class="btn eq" data-val="=">=</button>
+  </div>
+</div>
+
+<script>
+let current = '0', expr = '', justCalc = false;
+const resultEl = document.getElementById('result');
+const exprEl = document.getElementById('expr');
+
+function setResult(v) {
+  resultEl.classList.remove('error');
+  resultEl.textContent = v;
+  // Shrink for long numbers
+  resultEl.style.fontSize = v.length > 12 ? '1.3rem' : v.length > 8 ? '2rem' : '2.6rem';
+}
+
+function handle(val) {
+  if (val === 'AC') {
+    current = '0'; expr = ''; justCalc = false;
+    setResult('0'); exprEl.textContent = '';
+    return;
+  }
+  if (val === 'x') {
+    if(current!=="0") {current = String(parseFloat(0)); setResult(current);}
+       return;
+  }
+  if (val === '%') {
+    current = String(parseFloat(current) / 100); setResult(current); return;
+  }
+  const ops = ['+','−','×','÷'];
+  if (ops.includes(val)) {
+    expr = (justCalc ? current : (expr || current)) + ' ' + val + ' ';
+    exprEl.textContent = expr; justCalc = false; current = '';
+    return;
+  }
+  if (val === '=') {
+    if (!expr) return;
+    const full = expr + (current || '0');
+    exprEl.textContent = full + ' =';
+    try {
+      const sanitized = full
+        .replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-');
+      let res = Function('"use strict";return (' + sanitized + ')')();
+      if (!isFinite(res)) throw new Error();
+      res = parseFloat(res.toPrecision(12));
+      current = String(res); setResult(current);
+    } catch {
+      resultEl.classList.add('error');
+      resultEl.textContent = 'Error';
+      current = '0';
+    }
+    expr = ''; justCalc = true;
+    return;
+  }
+  if (val === '.') {
+    if (justCalc) { current = '0'; justCalc = false; }
+    if (current.includes('.')) return;
+    current = (current || '0') + '.';
+    setResult(current); return;
+  }
+  // Digit
+  if (justCalc) { current = ''; justCalc = false; }
+  current = current === '0' ? val : current + val;
+  setResult(current);
+}
+
+document.querySelectorAll('.btn').forEach(btn => {
+  btn.addEventListener('click', () => handle(btn.dataset.val));
+});
+
+const keyMap = {
+  '0':'0','1':'1','2':'2','3':'3','4':'4','5':'5','6':'6','7':'7','8':'8','9':'9',
+  '+':'+','-':'−','*':'×','/':'÷','Enter':'=','=':'=',
+  'Escape':'AC','Backspace':'AC','.':'.'
+};
+document.addEventListener('keydown', e => {
+  const v = keyMap[e.key];
+  if (v) { e.preventDefault(); handle(v); }
+});
+</script>
+</body>
+</html>
